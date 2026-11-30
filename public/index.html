@@ -444,7 +444,7 @@ function src(it, mode){
   return b + "/?url=" + encodeURIComponent(it.url) + (it.ref ? "&ref=" + encodeURIComponent(it.ref) : "") + (it.ua ? "&ua=" + encodeURIComponent(it.ua) : "");
 }
 function usable(it){ return !(HTTPS && /^http:\/\//i.test(it.url)) || !!streamBase(); }
-function showable(it){ if(it.type === "yt") return true; return !blocked(it) && (!(it.type === "live" || it.type === "radio") || (usable(it) && !isDead(it.url))); }
+function showable(it){ if(it.type === "yt" || it.type === "link") return true; return !blocked(it) && (!(it.type === "live" || it.type === "radio") || (usable(it) && !isDead(it.url))); }
 
 /* ================= storage ================= */
 var mem = {};
@@ -511,7 +511,13 @@ function parseM3U(text){
       cur.url = l;
       if(!cur.name) cur.name = l.split("/").pop();
       var k = chanKey(cur.name);
-      if(/\.mpd(\?|$)/i.test(l)){ cur = null; continue; }     // DASH: the player cannot open it
+      if(/\.mpd(\?|$)/i.test(l)){
+        // SIC channels are now encrypted (DRM): show them as a shortcut that opens the official OPTO SIC app/site
+        if(/^sic\b/i.test(cur.name) && !/drm/i.test(cur.name) && /opto\.sic|sic\.pt|sicnoticias|impresa/i.test(String(cur.ref||"")+l) && !seen[k]){
+          seen[k] = 1; out.push({type:"link", name:cur.name, logo:cur.logo, group:"OPTO SIC", url:"https://opto.sic.pt/"});
+        }
+        cur = null; continue;
+      }
       if(/^https?:\/\/45\.14\.84\.37\//.test(l)){ cur = null; continue; }   // dead ITV relay (502 from the UK too)
       if(/^https?:\/\//i.test(l) && !seen[k]){ seen[k] = 1; cur.type = "live"; out.push(cur); }
       cur = null;
@@ -523,7 +529,7 @@ function parseM3U(text){
 /* ================= data loading (auto-updates daily) ================= */
 function loadList(key, url, force){
   if(!force && mem[key] && mem[key].url === url && now() - mem[key].t < DAY) return Promise.resolve(mem[key]);
-  var cached = sget("l13:"+key, null);
+  var cached = sget("l14:"+key, null);
   if(!force && cached && cached.url === url && now() - cached.t < DAY){ mem[key] = cached; return Promise.resolve(cached); }
   var parts = url.split(/\|(?=https?:\/\/)/);
   return Promise.all(parts.map(function(u){
@@ -553,7 +559,7 @@ function loadList(key, url, force){
       });
     }).then(function(items){
       var d = {t:now(), url:url, items:items};
-      mem[key] = d; sset("l13:"+key, d); return d;
+      mem[key] = d; sset("l14:"+key, d); return d;
     }).catch(function(e){ if(cached){ cached.stale = true; mem[key] = cached; return cached; } throw e; });
 }
 function live(key){ return loadList(key, SRC[key].url).then(function(d){ return d.items.filter(showable); }); }
@@ -1295,7 +1301,7 @@ function m3uPage(){
     f.text().then(function(txt){ var d = {t:now(), items:parseM3U(txt)}; mem.myfile = d; sset("list:myfile", d); sset("myurl", ""); $("myUrl").value = ""; showMy(d); });
   };
   $("myFileLbl").onkeydown = function(e){ if(e.key === "Enter") $("myFile").click(); };
-  $("myClear").onclick = function(){ sset("myurl", ""); sdel("l13:my"); sdel("list:myfile"); delete mem.my; delete mem.myfile; $("myUrl").value = ""; err("Lista removida."); };
+  $("myClear").onclick = function(){ sset("myurl", ""); sdel("l14:my"); sdel("list:myfile"); delete mem.my; delete mem.myfile; $("myUrl").value = ""; err("Lista removida."); };
 }
 
 function opcoesPage(){
@@ -1611,6 +1617,11 @@ function wake(){
 
 function play(list, i){
   if(!list || i < 0 || i >= list.length) return;
+  if(list[i].type === "link"){   // opens the official app (OPTO SIC) – same as tapping a normal channel
+    var u = list[i].url;
+    if(window.FTV){ location.href = u; } else { try{ window.open(u, "_blank", "noopener"); }catch(e){ location.href = u; } }
+    return;
+  }
   if(!player.classList.contains("open")){ lastFocus = document.activeElement; }
   queue = list; qi = i; current = list[i];
   var tok = ++playTok;
