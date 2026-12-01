@@ -1,0 +1,27 @@
+name: Lista M3U (Apple TV e outros)
+
+on:
+  schedule:
+    - cron: '41 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  m3u:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar
+        run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: Fazer a lista
+        run: python scripts/m3u.py
+      - name: Guardar
+        run: |
+          git config user.name "Forreta TV"
+          git config user.email "noreply@github.com"
+          git add public/forreta.m3u
+          git commit -m "Lista M3U atualizada" || exit 0
+          git pull --rebase -q origin master
+          git push

@@ -1876,6 +1876,20 @@ showProfiles();
 proxyReady = checkAutoProxy();
 setTimeout(dailyRefresh, 5000);
 setInterval(dailyRefresh, 6 * 3600e3);
+
+/* Used by the daily job that writes forreta.m3u (the same channels as the app, for other players such as Apple TV) */
+window.ftvExport = function(){
+  function pick(l, group){ return l.filter(function(it){ return it.type === "live" && /^https?:/.test(it.url); }).map(function(it){
+    return {name:it.name, url:it.url, logo:it.logo || "", tid:it.tid || "", ref:it.ref || "", group:typeof group === "function" ? group(it) : group}; }); }
+  return Promise.all([live("pt"), live("uk"), live("series"), live("movies"), kidsAll().catch(function(){ return []; })]).then(function(r){
+    var series = oneEach(r[2], r[3], "series"), movies = oneEach(r[3], r[2], "movies");
+    return [].concat(
+      pick(r[0], "Portugal"), pick(r[1], "UK"),
+      pick(series, function(it){ return "Séries · " + genreOf(it); }),
+      pick(movies, function(it){ return "Filmes · " + genreOf(it); }),
+      pick((r[4].items || r[4]).filter(showable), "Desenhos"));
+  });
+};
 })();
 </script>
 </body>
