@@ -18,7 +18,7 @@ with sync_playwright() as p:
 def clean(s): return (s or "").replace('"', "'").replace("\n", " ").strip()
 out = ['#EXTM3U url-tvg="%s" x-tvg-url="%s"' % (EPG, EPG)]
 for it in items:
-    out.append('#EXTINF:-1 tvg-id="%s" tvg-logo="%s" group-title="%s",%s' % (clean(it["tid"]), clean(it["logo"]), clean(it["group"]), clean(it["name"])))
+    out.append('#EXTINF:-1 tvg-id="%s" tvg-logo="%s" group-title="%s"%s,%s' % (clean(it["tid"]), clean(it["logo"]), clean(it["group"]), ' radio="true"' if it.get("radio") else "", clean(it["name"])))
     if it.get("ref"): out.append("#EXTVLCOPT:http-referrer=" + it["ref"])
     out.append(it["url"])
 if len(items) < 50: sys.exit("too few channels (%d), keeping the old list" % len(items))
