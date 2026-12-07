@@ -1745,7 +1745,7 @@ function ytLoad(start){
   player.style.setProperty("--yf", f);
   player.classList.toggle("yq", ytQ() === "max" && f > 1);
   var cc = subPref === "off" ? "&cc_load_policy=0" : "&cc_load_policy=1&cc_lang_pref=" + (subPref === "auto" ? "pt" : "en") + "&hl=" + (subPref === "auto" ? "pt" : "en");
-  $("ytf").src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(current.id) + "?autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&origin=" + encodeURIComponent(location.origin) + cc + (start ? "&start=" + start : "");
+  $("ytf").src = "https://www.youtube.com/embed/" + encodeURIComponent(current.id) + "?autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&origin=" + encodeURIComponent(location.origin) + cc + (start ? "&start=" + start : "");
   $("bSub").textContent = {auto:"PT", en:"EN", off:"CC"}[subPref];
 }
 var okDown = 0;
